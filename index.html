@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Estudo: Altar e Pia - Salvação e Batismo</title>
+    <style>
+        :root { 
+            --primary: #c0392b; /* Vermelho para o Altar de Sacrifício */
+            --accent: #2980b9; /* Azul para a Pia do Batismo */
+            --success: #27ae60; 
+            --error: #e74c3c; 
+            --bg: #1a1a1a;
+            --card: #ffffff;
+        }
+
+        body { 
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; 
+            background: var(--bg); 
+            display: flex; 
+            flex-direction: column;
+            align-items: center; 
+            min-height: 100vh; 
+            margin: 0; 
+            padding: 20px;
+            color: #333;
+        }
+
+        #quiz-container { 
+            width: 100%; 
+            max-width: 550px; 
+            background: var(--card); 
+            padding: 30px; 
+            border-radius: 20px; 
+            box-shadow: 0 20px 40px rgba(0,0,0,0.5); 
+            text-align: center;
+            box-sizing: border-box;
+        }
+
+        .step { display: none; animation: fadeIn 0.4s ease-in-out; }
+        .active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+        h2 { color: var(--primary); margin-bottom: 20px; font-size: 1.3em; line-height: 1.4; }
+        .options-grid { display: flex; flex-direction: column; gap: 10px; margin: 20px 0; }
+
+        .opt-btn {
+            padding: 14px;
+            border: 2px solid #eee;
+            border-radius: 10px;
+            background: white;
+            cursor: pointer;
+            font-size: 15px;
+            transition: 0.2s;
+            text-align: left;
+            font-weight: 500;
+        }
+
+        .correct-blink { background-color: var(--success) !important; color: white !important; border-color: #1e8449 !important; }
+        .error-blink { background-color: var(--error) !important; color: white !important; border-color: #922b21 !important; }
+
+        input[type="text"] {
+            width: 100%;
+            padding: 15px;
+            border-radius: 10px;
+            border: 2px solid #ddd;
+            font-size: 16px;
+            box-sizing: border-box;
+            margin-bottom: 15px;
+        }
+
+        .progress-bar { height: 8px; background: #eee; border-radius: 4px; margin-bottom: 25px; overflow: hidden; }
+        #progress-fill { height: 100%; background: linear-gradient(to right, var(--primary), var(--accent)); width: 0%; transition: width 0.4s; }
+
+        .result-box { padding: 15px; background: #f8f9fa; border-radius: 10px; margin-top: 15px; text-align: left; font-size: 0.9em; border-left: 5px solid var(--accent); }
+        .main-btn { background: #2c3e50; color:white; padding:15px; width:100%; border-radius:10px; border:none; cursor:pointer; font-weight:bold; font-size: 16px; margin-top: 10px; }
+
+        #admin-area {
+            width: 100%;
+            max-width: 900px;
+            margin-top: 40px;
+            background: #2c3e50;
+            padding: 20px;
+            border-radius: 15px;
+            color: white;
+            display: none;
+        }
+
+        .admin-toggle-btn {
+            margin-top: 30px;
+            background: #34495e;
+            color: #bdc3c7;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 12px;
+        }
+
+        table { width: 100%; border-collapse: collapse; margin-top: 15px; background: #34495e; color: white; }
+        th, td { border: 1px solid #2c3e50; padding: 12px; text-align: left; font-size: 13px; }
+        th { background: #2c3e50; color: #f1c40f; }
+        .badge-err { color: #ff7675; font-weight: bold; }
+        .badge-ok { color: #55efc4; font-weight: bold; }
+    </style>
+</head>
+<body>
+
+<div id="quiz-container">
+    <div class="progress-bar"><div id="progress-fill"></div></div>
+
+    <div id="step-intro" class="step active">
+        <h2 style="color: var(--primary)">Altar de Sacrifícios e a Pia</h2>
+        <p>Estudo Bíblico: Salvação pela Graça e Batismo Bíblico</p>
+        <input type="text" id="user-name" placeholder="Seu nome completo">
+        <button class="main-btn" onclick="startQuiz()">INICIAR ESTUDO</button>
+    </div>
+
+    <div id="question-area"></div>
+
+    <div id="step-finish" class="step">
+        <h2 style="color: var(--success)">ESTUDO CONCLUÍDO!</h2>
+        <blockquote style="font-style: italic; background: #f1f2f6; padding: 20px; border-radius: 10px; color: #2f3542; border-left: 5px solid var(--accent);">
+            "Lâmpada para os meus pés é a tua palavra e luz para o meu caminho."<br>
+            <strong>(Salmos 119:105)</strong>
+        </blockquote>
+        <div class="result-box" id="final-summary"></div>
+        <button class="main-btn" onclick="location.reload()">RECOMEÇAR</button>
+    </div>
+</div>
+
+<button class="admin-toggle-btn" onclick="checkAdminPass()">Acesso Administrativo (Pastor Gonde)</button>
+
+<div id="admin-area">
+    <h3 style="color: #f1c40f; margin-top: 0;">Histórico de Resultados - Local</h3>
+    <div style="display: flex; gap: 10px; margin-bottom: 15px;">
+        <button onclick="exportData()" style="background: #27ae60; color: white; border: none; padding: 8px 15px; border-radius: 5px; cursor: pointer;">💾 Salvar Backup (.txt)</button>
+        <button onclick="clearDatabase()" style="background: #e74c3c; color: white; border: none; padding: 8px 15px; border-radius: 5px; cursor: pointer;">🗑️ Apagar Tudo</button>
+    </div>
+    <div style="overflow-x: auto;">
+        <table id="admin-table">
+            <thead>
+                <tr>
+                    <th>Data/Hora</th>
+                    <th>Estudante</th>
+                    <th>Nota</th>
+                    <th>Desempenho</th>
+                </tr>
+            </thead>
+            <tbody id="admin-tbody"></tbody>
+        </table>
+    </div>
+</div>
+
+<script>
+    const ADMIN_PASS = "GondeBiblia2026";
+
+    const quizData = [
+        { 
+            q: "Como somos salvos de acordo com a Bíblia?", 
+            opts: ["Pelos nossos esforços e boas obras", "Exclusivamente pela graça, mediante a fé", "Pelo cumprimento rigoroso da lei"], 
+            ans: 1 
+        },
+        { 
+            q: "Qual a relação correta entre Graça e Fé?", 
+            opts: ["Graça é o favor imerecido de Deus; Fé é nossa resposta para aceitá-lo", "Fé é o presente de Deus; Graça é o que fazemos para merecê-lo", "Não há diferença entre elas"], 
+            ans: 0 
+        },
+        { 
+            q: "Segundo Atos 16:31 e 1 João 1:9, o que devemos fazer para ser salvos?", 
+            opts: ["Fazer sacrifícios físicos", "Crer no Senhor Jesus, arrepender-se e confessar os pecados", "Apenas ser uma pessoa boa"], 
+            ans: 1 
+        },
+        { 
+            q: "A salvação pela graça anula a obediência aos mandamentos?", 
+            opts: ["Sim, a lei não tem mais valor", "Não. A obediência é o fruto e a prova do nosso amor a Cristo", "A obediência só é necessária para quem não tem fé"], 
+            ans: 1 
+        },
+        { 
+            q: "O que caracteriza o verdadeiro arrependimento (2 Coríntios 7:10)?", 
+            opts: ["Medo de ir para o inferno", "Tristeza por ter sido pego no erro", "Mudança de mente e atitude em relação ao pecado"], 
+            ans: 2 
+        },
+        { 
+            q: "Como podemos identificar a evidência da salvação em alguém (Mateus 7:20)?", 
+            opts: ["Pela quantidade de orações", "Pelos frutos do Espírito e vida transformada", "Pela aparência externa"], 
+            ans: 1 
+        },
+        { 
+            q: "Qual o principal motivo para sermos batizados?", 
+            opts: ["Para agradar a família", "É uma ordem de Jesus e demonstração pública de fé", "Para garantir um lugar no céu sem precisar crer"], 
+            ans: 1 
+        },
+        { 
+            q: "Por que Jesus, sendo sem pecado, foi batizado?", 
+            opts: ["Para nos dar o exemplo e cumprir toda a justiça", "Para ser perdoado de pecados ocultos", "Porque era um costume cultural da época"], 
+            ans: 0 
+        },
+        { 
+            q: "O que simboliza o ato de sair da água no batismo por imersão?", 
+            opts: ["Apenas que o ritual acabou", "A ressurreição para uma nova vida com Cristo", "A purificação física do corpo"], 
+            ans: 1 
+        },
+        { 
+            q: "Por que não se batizam bebês na doutrina bíblica adventista?", 
+            opts: ["Porque bebês não precisam de salvação", "Porque o batismo exige instrução, crença consciente e decisão pessoal", "Porque é perigoso para a criança"], 
+            ans: 1 
+        },
+        { 
+            q: "Qual o método de batismo bíblico indicado pela palavra 'Baptizo'?", 
+            opts: ["Aspergir água na testa", "Derramar água sobre a cabeça", "Imersão (mergulho total na água)"], 
+            ans: 2 
+        },
+        { 
+            q: "Qual deve ser a conduta do batizado segundo Colossenses 3:1?", 
+            opts: ["Viver em novidade de vida, buscando as coisas do alto", "Continuar com os mesmos hábitos antigos", "Isolar-se do mundo"], 
+            ans: 0 
+        },
+        { 
+            q: "Em que situação o rebatismo é praticado (ex: Atos 19:4-5)?", 
+            opts: ["Sempre que cometemos um erro", "Ao retornar de apostasia ou receber novas verdades fundamentais", "Não existe rebatismo na Bíblia"], 
+            ans: 1 
+        }
+    ];
+
+    let currentStep = 0, score = 0, userName = "", userReport = [];
+
+    function startQuiz() {
+        userName = document.getElementById('user-name').value;
+        if(!userName.trim()) return alert("Por favor, digite seu nome.");
+        document.getElementById('step-intro').classList.remove('active');
+        showQuestion();
+    }
+
+    function showQuestion() {
+        const area = document.getElementById('question-area');
+        const item = quizData[currentStep];
+        document.getElementById('progress-fill').style.width = (currentStep / quizData.length) * 100 + "%";
+
+        area.innerHTML = `
+            <div class="step active">
+                <p><small>Questão ${currentStep + 1} de ${quizData.length}</small></p>
+                <h2 style="color: ${currentStep < 6 ? 'var(--primary)' : 'var(--accent)'}">${item.q}</h2>
+                <div class="options-grid">
+                    ${item.opts.map((opt, i) => `<button class="opt-btn" onclick="checkAnswer(this, ${i})">${opt}</button>`).join('')}
+                </div>
+            </div>`;
+    }
+
+    function checkAnswer(btn, idx) {
+        const correctIdx = quizData[currentStep].ans;
+        document.querySelectorAll('.opt-btn').forEach(b => b.disabled = true);
+
+        if(idx === correctIdx) {
+            btn.classList.add('correct-blink');
+            score++;
+            userReport.push(`<span class="badge-ok">✅ Q${currentStep+1}</span>`);
+        } else {
+            btn.classList.add('error-blink');
+            document.querySelectorAll('.opt-btn')[correctIdx].classList.add('correct-blink');
+            userReport.push(`<span class="badge-err">❌ Q${currentStep+1}</span>`);
+        }
+
+        setTimeout(() => {
+            currentStep++;
+            if(currentStep < quizData.length) showQuestion();
+            else finishQuiz();
+        }, 1800);
+    }
+
+    function finishQuiz() {
+        document.getElementById('question-area').innerHTML = "";
+        document.getElementById('step-finish').classList.add('active');
+        document.getElementById('progress-fill').style.width = "100%";
+
+        document.getElementById('final-summary').innerHTML = `
+            <strong>Estudante:</strong> ${userName}<br>
+            <strong>Acertos:</strong> ${score} de ${quizData.length}<br><br>
+            <strong>Desempenho:</strong><br>${userReport.join(' ')}`;
+
+        let db = JSON.parse(localStorage.getItem('db_altar_pia') || '[]');
+        db.push({ 
+            nome: userName, 
+            acertos: `${score}/${quizData.length}`, 
+            data: new Date().toLocaleString('pt-BR'), 
+            detalhes: userReport.join(' ') 
+        });
+        localStorage.setItem('db_altar_pia', JSON.stringify(db));
+        updateAdminTable();
+    }
+
+    function checkAdminPass() {
+        if (prompt("Senha Administrativa:") === ADMIN_PASS) {
+            document.getElementById('admin-area').style.display = "block";
+            updateAdminTable();
+            window.scrollTo(0, document.body.scrollHeight);
+        } else alert("Senha Inválida!");
+    }
+
+    function updateAdminTable() {
+        const db = JSON.parse(localStorage.getItem('db_altar_pia') || '[]');
+        const tbody = document.getElementById('admin-tbody');
+        tbody.innerHTML = db.reverse().map(e => `<tr><td>${e.data}</td><td><strong>${e.nome}</strong></td><td>${e.acertos}</td><td>${e.detalhes}</td></tr>`).join('');
+    }
+
+    function exportData() {
+        const db = JSON.parse(localStorage.getItem('db_altar_pia') || '[]');
+        if (db.length === 0) return alert("Sem dados.");
+        let txt = "RELATÓRIO - ALTAR E PIA\n\n" + 
+            db.map(e => `Data: ${e.data} | Nome: ${e.nome} | Nota: ${e.acertos}\nRelatório: ${e.detalhes.replace(/<[^>]*>?/gm, '')}\n---`).join('\n\n');
+        const blob = new Blob([txt], { type: 'text/plain' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = `relatorio_estudo_biblico.txt`;
+        a.click();
+    }
+
+    function clearDatabase() {
+        if(confirm("Apagar todos os registros permanentemente?")) {
+            localStorage.removeItem('db_altar_pia');
+            updateAdminTable();
+        }
+    }
+</script>
+</body>
+</html>
